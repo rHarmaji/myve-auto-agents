@@ -1,0 +1,37 @@
+name: my-ve-auto-post
+on:
+  schedule:
+    - cron: "0 4 * * *"    # 11:00 WIB
+    - cron: "0 12 * * *"   # 19:00 WIB
+  workflow_dispatch:
+    inputs:
+      privacy:
+        description: "public / unlisted / private"
+        default: "public"
+permissions:
+  contents: write
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+      - run: pip install -r requirements.txt
+      - name: Jalankan Agent Lead
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          COMPOSIO_API_KEY: ${{ secrets.COMPOSIO_API_KEY }}
+          COMPOSIO_USER_ID: ${{ secrets.COMPOSIO_USER_ID }}
+          COMPOSIO_CONNECTED_ACCOUNT_ID: ${{ secrets.COMPOSIO_CONNECTED_ACCOUNT_ID }}
+          UPLOAD_BACKEND: composio
+          PRIVACY: ${{ github.event.inputs.privacy || 'public' }}
+        run: python lead.py
+      - name: Simpan riwayat topik
+        run: |
+          git config user.name "lead-agent"; git config user.email "lead@users.noreply.github.com"
+          git add state/ library/ || true
+          git commit -m "update state" || true
+          git push || true
