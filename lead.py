@@ -32,7 +32,7 @@ def main():
     log(f"topik: {ctx['idea']['topic']}")
     ctx = step("coder", coder.run, ctx, tries=1, critical=False)   # gagal = pakai animasi default
     ctx = step("animator", animator.run, ctx, tries=2)
-    ctx = step("uploader", uploader.run, ctx, tries=3)
+    ctx = step("uploader", uploader.run, ctx, tries=1)             # uploader punya retry sendiri
     history.append(ctx["idea"]["topic"])
     HIST.write_text(json.dumps(history[-300:], ensure_ascii=False, indent=1))
     log("=== LEAD selesai ===")

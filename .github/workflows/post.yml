@@ -1,8 +1,8 @@
 name: my-ve-auto-post
 on:
   schedule:
-    - cron: "0 4 * * *"    # 11:00 WIB
-    - cron: "0 12 * * *"   # 19:00 WIB
+    - cron: "10 8 * * *"    # 15:10 WIB (tepat setelah kuota YouTube reset)
+    - cron: "10 14 * * *"   # 21:10 WIB
   workflow_dispatch:
     inputs:
       privacy:
@@ -13,7 +13,7 @@ permissions:
 jobs:
   post:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -27,6 +27,7 @@ jobs:
           COMPOSIO_USER_ID: ${{ secrets.COMPOSIO_USER_ID }}
           COMPOSIO_CONNECTED_ACCOUNT_ID: ${{ secrets.COMPOSIO_CONNECTED_ACCOUNT_ID }}
           UPLOAD_BACKEND: composio
+          MAX_WAIT_HOURS: "5"
           PRIVACY: ${{ github.event.inputs.privacy || 'public' }}
         run: python lead.py
       - name: Simpan riwayat topik
