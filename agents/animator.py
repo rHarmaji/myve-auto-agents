@@ -1,11 +1,12 @@
 """Agent Animator: render 1080x1920 (9:16) @30fps, hook + fakta + suara (edge-tts gratis) -> MP4."""
-import math, os, pathlib, shutil, subprocess, textwrap
+import math, os, pathlib, re, shutil, subprocess, textwrap
 from PIL import Image, ImageDraw, ImageFont
 
 W, H, FPS = 1080, 1920, 30
 OUT = pathlib.Path(__file__).resolve().parent.parent / "output"
 FONT_CANDIDATES = ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
                    "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"]
+BRAND = "my ve channel"
 
 def font(size):
     for p in FONT_CANDIDATES:
@@ -41,13 +42,21 @@ def gradient(pal):
         img.putpixel((0, y), tuple(int(a[i] * (1 - k) + b[i] * k) for i in range(3)))
     return img.resize((W, H))
 
+def duration_of(path):
+    """Durasi audio via ffprobe, atau ffmpeg bila ffprobe tidak ada."""
+    if shutil.which("ffprobe"):
+        r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of",
+                            "default=nw=1:nk=1", str(path)], capture_output=True, text=True)
+        return float(r.stdout.strip())
+    r = subprocess.run(["ffmpeg", "-i", str(path)], capture_output=True, text=True)
+    m = re.search(r"Duration: (\d+):(\d+):([\d.]+)", r.stderr)
+    return int(m[1]) * 3600 + int(m[2]) * 60 + float(m[3])
+
 def narrate(text, path):
     try:
         subprocess.run(["edge-tts", "--voice", "id-ID-ArdiNeural", "--rate", "+8%", "--text", text,
                         "--write-media", str(path)], check=True, capture_output=True, timeout=90)
-        r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of",
-                            "default=nw=1:nk=1", str(path)], capture_output=True, text=True)
-        return float(r.stdout.strip())
+        return duration_of(path)
     except Exception:
         return 0.0
 
@@ -71,7 +80,8 @@ def run(ctx: dict) -> dict:
            "-r", str(FPS), "-i", "-"]
     if vlen:
         cmd += ["-i", str(voice), "-af", "apad", "-shortest"]
-    cmd += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p"]
+    cmd += ["-c:v", "libx264", "-preset", os.environ.get("FFMPEG_PRESET", "veryfast"), "-crf", "21", "-pix_fmt", "yuv420p"]
+    if os.environ.get("FFMPEG_THREADS"): cmd += ["-threads", os.environ["FFMPEG_THREADS"]]
     if vlen: cmd += ["-c:a", "aac", "-b:a", "128k"]
     cmd += ["-t", f"{total:.2f}", "-movflags", "+faststart", str(video)]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
@@ -103,7 +113,7 @@ def run(ctx: dict) -> dict:
         else:                               # --- OUTRO ---
             k = ease((t - (total - t_out)) / 0.5)
             centered(d, 800, ["Ikuti untuk fakta unik", "setiap hari!"], f_hook, (255, 255, 255, int(255 * k)))
-        d.text((W / 2, H - 120), "my ve", font=f_small, fill=(255, 255, 255, 180), anchor="mm")
+        d.text((W / 2, H - 120), BRAND, font=f_small, fill=(255, 255, 255, 180), anchor="mm")
         d.rectangle([0, H - 14, int(W * t / total), H], fill=pal[1] + (255,))
         img = Image.alpha_composite(img.convert("RGBA"), ov).convert("RGB")
         p.stdin.write(img.tobytes())

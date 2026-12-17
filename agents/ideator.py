@@ -1,13 +1,39 @@
-"""Agent Ide: topik unik sehari-hari + hook. Fallback ke bank topik bila LLM gagal."""
+"""Agent Ide: topik unik sehari-hari + hook. Tanpa GEMINI_API_KEY memakai bank topik bawaan."""
 import random
 from . import llm
 
+T = lambda topic, hook, facts: {"topic": topic, "hook": hook, "facts": facts}
 FALLBACK = [
- {"topic":"Kenapa jari keriput saat direndam?","hook":"Jarimu keriput bukan karena kena air!","facts":["Kerutan dikendalikan sistem saraf, bukan sekadar menyerap air.","Pembuluh darah di jari menyempit sehingga kulit menarik ke dalam.","Kerutan membuat genggaman lebih kuat di benda basah.","Jari yang saraf-nya rusak tidak akan keriput."]},
- {"topic":"Kenapa kita menguap menular?","hook":"Kamu pasti menguap setelah membaca ini.","facts":["Menguap menular pada manusia, simpanse, bahkan anjing.","Otak meniru gerakan orang lain tanpa kita sadari.","Anak di bawah 4 tahun biasanya belum ikut menguap.","Orang yang dekat secara emosional lebih mudah tertular."]},
- {"topic":"Kenapa bawang bikin menangis?","hook":"Bawang sebenarnya sedang menyerangmu!","facts":["Memotong bawang melepas gas pengiritasi mata.","Gas bereaksi dengan air mata jadi asam yang perih.","Bawang dingin melepas lebih sedikit gas.","Pisau tajam merusak lebih sedikit sel bawang."]},
- {"topic":"Kenapa bunyi sendok di gelas berubah?","hook":"Aduk teh panas, dengarkan nada anehnya.","facts":["Gelembung udara kecil mengubah kecepatan suara di cairan.","Saat gelembung hilang, nada makin tinggi.","Itu fenomena nyata yang diteliti fisikawan.","Coba lagi di kopi dan bandingkan."]},
- {"topic":"Kenapa tutup botol selalu putar kiri?","hook":"Ada alasan kenapa tutup botol dibuka ke kiri.","facts":["Mayoritas orang tangan kanan lebih kuat memutar ke arah luar.","Ulir standar dibuat searah jarum jam untuk mengencang.","Standar ini sudah dipakai sejak ratusan tahun lalu.","Hampir semua baut dan tutup mengikuti aturan yang sama."]},
+ T("Kenapa jari keriput saat direndam?", "Jarimu keriput bukan karena kena air!",
+  ["Kerutan dikendalikan sistem saraf, bukan sekadar menyerap air.", "Pembuluh darah di jari menyempit sehingga kulit tertarik ke dalam.", "Kerutan membantu genggaman lebih kuat pada benda basah.", "Jari dengan saraf rusak tidak akan keriput."]),
+ T("Kenapa kita menguap menular?", "Kamu pasti menguap setelah menonton ini.",
+  ["Menguap menular pada manusia, simpanse, bahkan anjing.", "Otak meniru gerakan orang lain tanpa kita sadari.", "Anak kecil biasanya belum ikut tertular menguap.", "Orang yang dekat secara emosional lebih mudah tertular."]),
+ T("Kenapa bawang bikin menangis?", "Bawang sebenarnya sedang menyerangmu!",
+  ["Memotong bawang melepas gas pengiritasi mata.", "Gas bereaksi dengan air mata dan terasa perih.", "Bawang yang dingin melepas lebih sedikit gas.", "Pisau tajam merusak lebih sedikit sel bawang."]),
+ T("Kenapa nada sendok di gelas berubah?", "Aduk cokelat panas, dengarkan nadanya naik.",
+  ["Gelembung udara kecil mengubah kecepatan suara di cairan.", "Saat gelembung hilang, nadanya makin tinggi.", "Fenomena ini disebut efek cokelat panas.", "Coba sendiri di cokelat atau kopi instan."]),
+ T("Kenapa suaramu di rekaman terdengar aneh?", "Suara aslimu bukan yang kamu dengar sendiri.",
+  ["Saat bicara, suaramu sampai ke telinga lewat udara dan tulang tengkorak.", "Getaran tulang menambah nada rendah yang kamu dengar.", "Rekaman hanya menangkap suara lewat udara.", "Jadi orang lain mendengar suaramu seperti rekaman itu."]),
+ T("Kenapa bersin saat lihat matahari?", "Ada orang yang bersin kena sinar matahari!",
+  ["Ini disebut refleks bersin akibat cahaya.", "Diperkirakan dialami sekitar satu dari empat orang.", "Cahaya terang memicu saraf yang berdekatan dengan saraf hidung.", "Sifat ini bisa diturunkan dalam keluarga."]),
+ T("Kenapa perut keroncongan?", "Perut bunyi itu bukan hanya karena lapar.",
+  ["Bunyi berasal dari gerakan otot usus yang mendorong gas dan cairan.", "Saat perut kosong, bunyinya lebih keras karena tidak ada makanan yang meredam.", "Usus menyapu sisa makanan secara berkala saat kosong.", "Perut kenyang pun tetap bisa berbunyi."]),
+ T("Kenapa kita merinding?", "Merinding itu peninggalan nenek moyang kita.",
+  ["Otot kecil di kulit menarik rambut berdiri.", "Pada hewan berbulu, ini membuat bulu mengembang agar hangat.", "Manusia merinding karena dingin atau emosi kuat.", "Bulu kita sedikit, jadi gunanya hampir hilang."]),
+ T("Kenapa pusing saat berdiri mendadak?", "Berdiri cepat bisa bikin pandanganmu gelap.",
+  ["Gravitasi menarik darah ke kaki saat kamu berdiri.", "Tekanan darah ke otak turun sesaat.", "Tubuh segera menyesuaikan dengan menyempitkan pembuluh darah.", "Berdiri perlahan membantu tubuh menyesuaikan diri."]),
+ T("Kenapa mata berair saat menguap?", "Menguap bisa memeras air matamu.",
+  ["Saat menguap, otot wajah menegang kuat.", "Tekanan itu menekan kantong air mata di sekitar mata.", "Air mata pun keluar sedikit.", "Mata terpejam saat menguap juga membantu."]),
+ T("Kenapa jari bisa berbunyi krek?", "Bunyi krek jari itu bukan tulang bergesekan.",
+  ["Bunyi muncul dari gelembung gas di cairan sendi.", "Gelembung terbentuk saat sendi ditarik dan tekanan turun.", "Sendi biasanya perlu waktu sebelum bisa berbunyi lagi.", "Penelitian belum menemukan kaitannya dengan radang sendi."]),
+ T("Kenapa lupa tujuan setelah lewat pintu?", "Pindah ruangan bisa menghapus ingatanmu.",
+  ["Fenomena ini disebut efek ambang pintu.", "Otak memandang pintu sebagai batas peristiwa baru.", "Informasi dari ruangan sebelumnya jadi lebih sulit diingat.", "Kembali ke ruangan lama sering memancing ingatan itu."]),
+ T("Kenapa kopi bikin melek?", "Kopi tidak memberimu energi, ini rahasianya.",
+  ["Kafein menghalangi reseptor adenosin di otak.", "Adenosin adalah zat yang membuat tubuh merasa ngantuk.", "Rasa kantuknya tidak hilang, hanya tertahan.", "Efek kafein bertahan beberapa jam di tubuh."]),
+ T("Kenapa tanah beraroma setelah hujan?", "Aroma hujan itu punya nama khusus.",
+  ["Aroma itu disebut petrichor.", "Salah satu penyebabnya senyawa geosmin dari bakteri tanah.", "Manusia sangat peka mencium geosmin.", "Tetes hujan melepas aroma itu ke udara."]),
+ T("Kenapa kita berkedip?", "Kamu berkedip ribuan kali tiap hari.",
+  ["Berkedip menyebarkan air mata agar mata tidak kering.", "Rata-rata orang berkedip belasan kali per menit.", "Saat menatap layar, frekuensi berkedip menurun.", "Mata kering dan lelah bisa jadi akibatnya."]),
 ]
 PALETTES = [((255,94,98),(255,195,113),(35,21,87)),((0,201,255),(146,254,157),(10,25,60)),
             ((255,175,189),(255,195,160),(60,20,70)),((120,255,214),(168,255,120),(10,40,40)),
@@ -24,11 +50,13 @@ def run(ctx: dict) -> dict:
         idea = llm.ask_json(tmpl)
         assert len(idea["facts"]) >= 3 and idea["hook"]
     except Exception as e:
-        ctx["log"](f"ideator fallback ({e})")
-        pool = [f for f in FALLBACK if f["topic"] not in hist] or FALLBACK
+        ctx["log"](f"ideator: pakai bank topik ({str(e)[:60]})")
+        pool = [f for f in FALLBACK if f["topic"] not in hist]
+        if not pool:                       # semua sudah dipakai -> ulang dari awal
+            pool = FALLBACK
         idea = dict(random.choice(pool))
         idea["title"] = idea["topic"]
-        idea["description"] = idea["hook"]
+        idea["description"] = idea["hook"] + "\nFakta unik sehari-hari dalam hitungan detik."
         idea["tags"] = ["fakta unik","sains","sehari-hari","shorts","edukasi","animasi"]
     idea["palette"] = random.choice(PALETTES)
     ctx["idea"] = idea
