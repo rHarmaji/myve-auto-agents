@@ -1,4 +1,4 @@
-"""Agent Animator: render 1080x1920 (9:16) @30fps, hook + fakta + suara (edge-tts gratis) -> MP4."""
+"""Agent Animator: render 1080x1920 (9:16) @30fps, hook + fakta + suara (edge-tts gratis) -> MP4 berdurasi 1-2 menit."""
 import math, os, pathlib, re, shutil, subprocess, textwrap
 from PIL import Image, ImageDraw, ImageFont
 
@@ -6,7 +6,9 @@ W, H, FPS = 1080, 1920, 30
 OUT = pathlib.Path(__file__).resolve().parent.parent / "output"
 FONT_CANDIDATES = ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
                    "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"]
-BRAND = "my ve channel"
+BRAND = "My VE Channel"
+MIN_TOTAL, MAX_TOTAL = 65.0, 118.0
+OUTRO_TEXT = "Ikuti My VE Channel untuk fakta unik lainnya."
 
 def font(size):
     for p in FONT_CANDIDATES:
@@ -43,7 +45,6 @@ def gradient(pal):
     return img.resize((W, H))
 
 def duration_of(path):
-    """Durasi audio via ffprobe, atau ffmpeg bila ffprobe tidak ada."""
     if shutil.which("ffprobe"):
         r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of",
                             "default=nw=1:nk=1", str(path)], capture_output=True, text=True)
@@ -54,22 +55,23 @@ def duration_of(path):
 
 def narrate(text, path):
     try:
-        subprocess.run(["edge-tts", "--voice", "id-ID-ArdiNeural", "--rate", "+8%", "--text", text,
-                        "--write-media", str(path)], check=True, capture_output=True, timeout=90)
+        subprocess.run(["edge-tts", "--voice", "id-ID-ArdiNeural", "--rate", "+0%", "--text", text,
+                        "--write-media", str(path)], check=True, capture_output=True, timeout=180)
         return duration_of(path)
     except Exception:
         return 0.0
 
 def run(ctx: dict) -> dict:
     idea, pal, bg_fn = ctx["idea"], ctx["idea"]["palette"], ctx["bg_fn"]
-    facts = idea["facts"][:4]
+    facts = idea["facts"][:12]
     OUT.mkdir(exist_ok=True)
     stamp = ctx["stamp"]
     voice = OUT / f"{stamp}.mp3"
-    vlen = narrate(" . ".join([idea["hook"]] + facts), voice) if os.environ.get("NO_TTS") != "1" else 0.0
+    script = " . ".join([idea["hook"]] + facts + [OUTRO_TEXT])
+    vlen = narrate(script, voice) if os.environ.get("NO_TTS") != "1" else 0.0
     n = len(facts)
-    total = max(17.0, vlen + 1.5) if vlen else 17.0
-    t_hook, t_out = total * 0.17, total * 0.10
+    total = min(MAX_TOTAL, max(MIN_TOTAL, vlen + 2.0)) if vlen else 75.0
+    t_hook, t_out = 5.0, 7.0
     t_fact = (total - t_hook - t_out) / n
     ctx["duration"] = total
 
@@ -106,13 +108,14 @@ def run(ctx: dict) -> dict:
             d.text((170, top + 100), str(idx + 1), font=f_num, fill=pal[0] + (int(255 * k),), anchor="mm")
             lines = wrap(d, facts[idx], f_fact, 840)
             y = top + 200
-            for ln in lines:
+            for ln in lines[:6]:
                 d.text((120, y), ln, font=f_fact, fill=(255, 255, 255, int(255 * k))); y += f_fact.size + 18
             d.rounded_rectangle([120, top + 700, 120 + int(840 * min(1, lt / t_fact)), top + 712], 6, fill=pal[1] + (230,))
             d.text((W / 2, 300), idea["topic"][:48], font=f_small, fill=(255, 255, 255, 200), anchor="mm")
+            d.text((W / 2, 360), f"{idx + 1} / {n}", font=f_small, fill=(255, 255, 255, 160), anchor="mm")
         else:                               # --- OUTRO ---
             k = ease((t - (total - t_out)) / 0.5)
-            centered(d, 800, ["Ikuti untuk fakta unik", "setiap hari!"], f_hook, (255, 255, 255, int(255 * k)))
+            centered(d, 760, ["Ikuti", BRAND, "untuk fakta unik", "setiap hari!"], f_hook, (255, 255, 255, int(255 * k)))
         d.text((W / 2, H - 120), BRAND, font=f_small, fill=(255, 255, 255, 180), anchor="mm")
         d.rectangle([0, H - 14, int(W * t / total), H], fill=pal[1] + (255,))
         img = Image.alpha_composite(img.convert("RGBA"), ov).convert("RGB")
