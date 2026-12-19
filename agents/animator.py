@@ -9,8 +9,9 @@ OUT = pathlib.Path(__file__).resolve().parent.parent / "output"
 FONT_CANDIDATES = ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
                    "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"]
 BRAND = "My VE Channel"
-VOICE = os.environ.get("TTS_VOICE", "id-ID-GadisNeural")
-MEDIAN_HZ = {"id-ID-ArdiNeural": 104.0, "id-ID-GadisNeural": 233.0}
+VOICE = os.environ.get("TTS_VOICE", "en-US-AvaMultilingualNeural")
+MEDIAN_HZ = {"id-ID-ArdiNeural": 104.0, "id-ID-GadisNeural": 233.0, "en-US-AvaMultilingualNeural": 220.0,
+             "en-US-EmmaMultilingualNeural": 163.0, "en-US-AndrewMultilingualNeural": 106.0, "en-US-BrianMultilingualNeural": 126.0}
 PRON = {"arrector pili": "arektor pili", "borborygmi": "borborigmi", "petrichor": "petrikor",
         "1964": "seribu sembilan ratus enam puluh empat"}   # ejaan khusus untuk TTS (teks layar tetap asli)
 CTA = "Ikuti My VE Channel untuk fakta unik lainnya."
