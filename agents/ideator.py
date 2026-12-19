@@ -136,6 +136,14 @@ PALETTES = [((255,94,98),(255,195,113),(35,21,87)),((0,201,255),(146,254,157),(1
 
 def run(ctx: dict) -> dict:
     hist = ctx["history"]
+    try:                                      # topik berilustrasi kaya diprioritaskan
+        from .rich_topics import RICH
+        pool_r = [r for r in RICH if r["topic"] not in hist]
+        if pool_r:
+            idea = dict(random.choice(pool_r)); idea["palette"] = random.choice(PALETTES); ctx["idea"] = idea
+            ctx["log"]("ideator: topik berilustrasi kaya"); return ctx
+    except ImportError:
+        pass
     tmpl = ("Kamu kreator YouTube Shorts edukasi Indonesia. Beri SATU topik hal unik sehari-hari yang faktual, "
             "BELUM ada di daftar ini: %s.\n"
             "Balas HANYA JSON dengan kunci: topic, hook (PERTANYAAN pembuka yang menarik, maks 90 karakter), "
