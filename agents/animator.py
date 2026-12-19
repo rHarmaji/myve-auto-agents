@@ -9,7 +9,7 @@ OUT = pathlib.Path(__file__).resolve().parent.parent / "output"
 FONT_CANDIDATES = ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
                    "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"]
 BRAND = "My VE Channel"
-VOICE = os.environ.get("TTS_VOICE", "en-US-AvaMultilingualNeural")
+VOICE = os.environ.get("TTS_VOICE", "id-ID-ArdiNeural")
 MEDIAN_HZ = {"id-ID-ArdiNeural": 104.0, "id-ID-GadisNeural": 233.0, "en-US-AvaMultilingualNeural": 220.0,
              "en-US-EmmaMultilingualNeural": 163.0, "en-US-AndrewMultilingualNeural": 106.0, "en-US-BrianMultilingualNeural": 126.0}
 PRON = {"arrector pili": "arektor pili", "borborygmi": "borborigmi", "petrichor": "petrikor",
@@ -95,28 +95,35 @@ def sent_prosody(seg, sent, pos, last):
 TRIM = ("silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.04,areverse,"
         "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.04,areverse")
 
+def seg_prosody(seg):
+    """Variasi KECIL per segmen (satu narator konsisten); intonasi kalimat diserahkan ke model suara."""
+    k, i = seg["kind"], seg["idx"] - 1
+    if k == "hook": rate, st = 6, 1.0
+    elif k == "kesimpulan": rate, st = -3, -0.5
+    elif k == "cta": rate, st = 4, 0.6
+    elif k == "bahas": rate, st = [(2, 0.0), (4, 0.4), (1, -0.2), (4, 0.3), (2, 0.0), (5, 0.4)][i % 6]
+    else: rate, st = [(3, 0.4), (2, 0.0), (4, 0.5), (3, 0.2)][i % 4]
+    hz = round(MEDIAN_HZ.get(VOICE, 150.0) * (2 ** (st / 12) - 1))
+    return f"{rate:+d}%", f"{hz:+d}Hz"
+
 def synth(segs, d):
-    """Suara per KALIMAT dengan kontur nada & jeda alami; durasi tiap segmen diukur dari audio akhir."""
+    """Satu panggilan suara per SEGMEN (alur kalimat utuh, timbre konsisten), durasi diukur dari audio akhir."""
     import edge_tts
     d.mkdir(parents=True, exist_ok=True)
-    wavs, n = [], 0
-    for s in segs:
-        sents = split_sentences(s["text"]); s["dur"] = 0.0
-        for pos, sent in enumerate(sents):
-            last = pos == len(sents) - 1
-            r, p, q = sent_prosody(s, sent, pos, last)
-            mp3, wav = d / f"p{n:03d}.mp3", d / f"p{n:03d}.wav"; n += 1
-            for att in range(3):
-                try:
-                    asyncio.run(edge_tts.Communicate(tts_text(sent), VOICE, rate=r, pitch=p).save(str(mp3))); break
-                except Exception:
-                    if att == 2: raise
-                    time.sleep(2)
-            pause = GAPS[s["kind"]] if last else (0.5 if q else (0.45 if (pos == 0 and len(sent) < 28) else 0.3))
-            subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(mp3), "-af", f"{TRIM},apad=pad_dur={pause}",
-                            "-ar", "44100", "-ac", "1", str(wav)], check=True)
-            with wave.open(str(wav)) as w: s["dur"] += w.getnframes() / w.getframerate()
-            wavs.append(wav)
+    wavs = []
+    for i, s in enumerate(segs):
+        r, p = seg_prosody(s)
+        mp3, wav = d / f"s{i:02d}.mp3", d / f"s{i:02d}.wav"
+        for att in range(3):
+            try:
+                asyncio.run(edge_tts.Communicate(tts_text(s["text"]), VOICE, rate=r, pitch=p).save(str(mp3))); break
+            except Exception:
+                if att == 2: raise
+                time.sleep(2)
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(mp3), "-af", f"{TRIM},apad=pad_dur={GAPS[s['kind']]}",
+                        "-ar", "44100", "-ac", "1", str(wav)], check=True)
+        with wave.open(str(wav)) as w: s["dur"] = w.getnframes() / w.getframerate()
+        wavs.append(wav)
     lst = d / "list.txt"; lst.write_text("".join(f"file '{p}'\n" for p in wavs))
     out = d / "voice.wav"
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(lst), "-c", "copy", str(out)], check=True)
