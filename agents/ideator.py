@@ -102,6 +102,34 @@ FALLBACK = [
    "Kalau terlalu sering menguap, mungkin kamu kurang tidur, jadi istirahatlah lebih cukup."],
   "Jadi, menguap menular adalah tanda otakmu peka terhadap orang di sekitarmu."),
 ]
+# Tambahan isi agar durasi 1-2 menit (2 poin pembahasan + 1 solusi per topik)
+EXTRA = {
+ "Kenapa kita merinding?": {"bahas": ["Sebagian orang merinding saat mendengar bagian lagu yang tak terduga atau sangat indah.",
+   "Merinding terjadi di hampir seluruh kulit yang berambut, seperti lengan dan tengkuk."],
+   "solusi": ["Kalau merinding membuatmu cemas, tarik napas dalam dan tenangkan dirimu."]},
+ "Kenapa jari keriput saat direndam?": {"bahas": ["Pada air hangat, keriput biasanya muncul lebih cepat daripada di air dingin.",
+   "Proses ini terjadi otomatis, tanpa bisa kita kendalikan."],
+   "solusi": ["Oleskan pelembap setelah berendam agar kulitmu tidak kering."]},
+ "Kenapa suaramu di rekaman terdengar aneh?": {"bahas": ["Fenomena ini sangat umum dan dialami hampir semua orang saat pertama kali mendengar rekamannya.",
+   "Getaran lewat tulang itu dalam istilah ilmiah disebut konduksi tulang."],
+   "solusi": ["Rekam di ruangan yang tenang supaya suaramu terdengar lebih bersih."]},
+ "Kenapa perut keroncongan?": {"bahas": ["Hormon rasa lapar ikut memicu usus untuk bergerak lebih aktif.",
+   "Gerakan usus ini terjadi sepanjang hari, bahkan saat kamu tidur."],
+   "solusi": ["Kalau ingin meredam bunyinya saat rapat, minum seteguk air putih atau makan camilan ringan."]},
+ "Kenapa kita berkedip?": {"bahas": ["Saat membaca atau sangat fokus, kita berkedip jauh lebih jarang.",
+   "Bayi baru lahir berkedip jauh lebih jarang daripada orang dewasa."],
+   "solusi": ["Kalau matamu sangat kering, tanyakan ke dokter soal tetes air mata buatan."]},
+ "Kenapa kopi bikin melek?": {"bahas": ["Sebagian orang lebih peka terhadap kafein, sehingga jantungnya bisa berdebar setelah minum kopi.",
+   "Selain kopi, teh, cokelat, dan minuman bersoda juga mengandung kafein."],
+   "solusi": ["Kalau jantungmu berdebar setelah minum kopi, kurangi takarannya."]},
+ "Kenapa tanah beraroma setelah hujan?": {"bahas": ["Aroma ini paling terasa saat hujan pertama turun setelah musim kemarau yang panjang.",
+   "Tumbuhan ikut berperan, karena minyak yang mereka keluarkan terserap tanah saat kering."],
+   "solusi": ["Kalau kamu tinggal di kota, aroma ini paling mudah tercium di taman atau tanah terbuka."]},
+ "Kenapa menguap menular?": {"bahas": ["Satu kali menguap biasanya berlangsung sekitar enam detik.",
+   "Kita juga lebih sering menguap saat mengantuk atau bosan."],
+   "solusi": ["Kalau menguap di tengah rapat, tutup mulutmu dengan tangan agar tetap sopan."]},
+}
+
 PALETTES = [((255,94,98),(255,195,113),(35,21,87)),((0,201,255),(146,254,157),(10,25,60)),
             ((255,175,189),(255,195,160),(60,20,70)),((120,255,214),(168,255,120),(10,40,40)),
             ((255,226,89),(255,167,81),(60,20,20))]
@@ -122,6 +150,10 @@ def run(ctx: dict) -> dict:
         ctx["log"](f"ideator: pakai bank topik ({str(e)[:60]})")
         pool = [f for f in FALLBACK if f["topic"] not in hist] or FALLBACK
         idea = dict(random.choice(pool))
+        ex = EXTRA.get(idea["topic"])
+        if ex:
+            idea["bahas"] = idea["bahas"] + ex["bahas"]
+            idea["solusi"] = idea["solusi"] + ex["solusi"]
         idea["title"] = idea["topic"]
         idea["description"] = idea["hook"] + "\nPertanyaan, pembahasan, solusi, dan kesimpulan dalam satu video singkat."
         idea["tags"] = ["fakta unik","sains","sehari-hari","shorts","edukasi","animasi"]
