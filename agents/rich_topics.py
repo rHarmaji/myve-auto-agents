@@ -29,3 +29,14 @@ RICH = [
   "tags": ["fakta unik", "sains", "suara", "shorts", "edukasi", "animasi"],
  },
 ]
+
+try:
+    from .rich_topics_more import MORE
+    RICH.extend(MORE)
+except ImportError:
+    pass
+try:
+    from .rich_topics_eye import EYE
+    RICH.extend(EYE)
+except ImportError:
+    pass
