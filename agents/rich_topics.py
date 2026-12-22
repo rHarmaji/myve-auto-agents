@@ -40,3 +40,8 @@ try:
     RICH.extend(EYE)
 except ImportError:
     pass
+try:
+    from .rich_topics_finger import FINGER
+    RICH.extend(FINGER)
+except ImportError:
+    pass
