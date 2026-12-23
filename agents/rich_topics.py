@@ -45,3 +45,8 @@ try:
     RICH.extend(FINGER)
 except ImportError:
     pass
+try:
+    from .rich_topics_skin import SKINT
+    RICH.extend(SKINT)
+except ImportError:
+    pass
