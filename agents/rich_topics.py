@@ -50,3 +50,8 @@ try:
     RICH.extend(SKINT)
 except ImportError:
     pass
+try:
+    from .rich_topics_yawn import YAWN
+    RICH.extend(YAWN)
+except ImportError:
+    pass

@@ -5,7 +5,7 @@
 - Audio: dirapikan (EQ, kompresor, loudnorm) + musik latar tipis yang dibuat otomatis."""
 import asyncio, bisect, os, pathlib, re, shutil, subprocess, time, wave
 from PIL import Image, ImageDraw
-from . import scenes, scenes_extra, scenes_eye, scenes_finger, scenes_skin  # noqa: F401  (mendaftarkan scene tambahan)
+from . import scenes, scenes_extra, scenes_eye, scenes_finger, scenes_skin, scenes_yawn  # noqa: F401  (mendaftarkan scene tambahan)
 
 W, H, FPS = 1080, 1920, 30
 OUT = pathlib.Path(__file__).resolve().parent.parent / "output"
