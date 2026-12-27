@@ -55,3 +55,8 @@ try:
     RICH.extend(YAWN)
 except ImportError:
     pass
+try:
+    from .rich_topics_gr import GR
+    RICH.extend(GR)
+except ImportError:
+    pass
